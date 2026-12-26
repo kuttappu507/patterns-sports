@@ -1,0 +1,22 @@
+name: PS-AMS Ubuntu 20.04
+on:
+  push:
+    branches: [build/ubuntu-20.04]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  focal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Ubuntu 20.04 WebKitGTK runtime
+        run: |
+          docker run --rm ubuntu:20.04 bash -ec '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y --no-install-recommends gir1.2-webkit2-4.0 python3-gi xvfb xauth
+            xvfb-run -a python3 -c "import gi; gi.require_version(\"WebKit2\", \"4.0\"); from gi.repository import WebKit2; print(WebKit2.get_major_version(),WebKit2.get_minor_version()); WebKit2.WebView()"
+          '
