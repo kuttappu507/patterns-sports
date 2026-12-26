@@ -1,0 +1,30 @@
+name: Publish verified Focal package
+on:
+  push:
+    branches: [release/focal-1.9.1]
+    paths: [.github/workflows/publish-focal.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51920837684
+          name: PS-AMS-Ubuntu-20.04-amd64
+          path: dist
+      - name: Verify and attach to v1.9.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: kuttappu507/patterns-sports
+        run: |
+          set -eu
+          file=PS-AMS_1.9.1_ubuntu-20.04_amd64.deb
+          cp 'dist/ps-ams_1.9.1-1~focal1_amd64.deb' "$file"
+          echo "80ed4851309c16bf23b010b23a0bb44541f0b9905d965aaab0b1e3f0df2d1ef1  $file" > "$file.sha256"
+          sha256sum -c "$file.sha256"
+          gh release upload v1.9.1 "$file" "$file.sha256"
