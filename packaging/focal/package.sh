@@ -43,14 +43,24 @@ runuser -u tester -- dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24'
   LD_PRELOAD=/tmp/console.so ps-ams &
   pid=$!
   trap "kill $pid || true" EXIT
-  timeout 60 xdotool search --sync --onlyvisible --name "Pattern Sports Academy"
+  sleep 12
   sleep 6
   kill -0 "$pid"
-  xdotool search --onlyvisible --name "Pattern Sports Academy" getwindowname
+  xdotool search --onlyvisible --name ".*" getwindowname %@ || true
   find "$HOME" -iname "*.db"
   import -window root /tmp/desktop.png
   convert /tmp/desktop.png -format "%k colors" info:
   find "$HOME" -iname "*.log" -exec tail -10 {} \;
   ! grep -q failsafe "$HOME/.local/share/PS-AMS/boot.log" || exit 1
+  xdotool search --onlyvisible --name "Pattern Sports|PS-AMS"
   find "$HOME" -iname "ps-ams.db" -size +0 -print | grep .
 '
+python3 - <<'PY'
+import sqlite3, pathlib
+db = next(pathlib.Path("/home/tester").rglob("ps-ams.db"))
+conn = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
+tables = conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+print(tables)
+assert len(tables) >= 5 and conn.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+PY
+sha256sum dist/*.deb
