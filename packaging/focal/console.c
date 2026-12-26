@@ -39,3 +39,10 @@ void webkit_web_view_load_uri(WebKitWebView *view, const char *uri) {
     g_timeout_add_seconds(9,inspect,g_object_ref(view));
     load(view, uri);
 }
+
+void webkit_uri_scheme_response_set_http_headers(WebKitURISchemeResponse *r,SoupMessageHeaders *h){
+ if (!getenv("TEST_SKIP")) {
+    void (*set)(WebKitURISchemeResponse*,SoupMessageHeaders*)=dlsym(RTLD_NEXT,"webkit_uri_scheme_response_set_http_headers");
+    set(r,h);
+ }
+}

@@ -25,5 +25,10 @@ jobs:
           docker run --rm -v "$PWD:/work" -w /work test bash -ec '
             dpkg -i dist/*.deb
             useradd -m tester
-            runuser -u tester -- dbus-run-session -- xvfb-run -a timeout -s INT -k 25 15 gdb -batch -ex "set pagination off" -ex run -ex "thread apply all bt 15" /usr/bin/ps-ams || true
+            gcc -shared -fPIC packaging/focal/console.c -o /tmp/console.so $(pkg-config --cflags --libs webkit2gtk-4.0) -ldl
+            for mode in G_SLICE=always-malloc TEST_SKIP=1; do
+              echo "$mode"
+              runuser -u tester -- dbus-run-session -- xvfb-run -a timeout -k 3 15 env "$mode" LD_PRELOAD=/tmp/console.so ps-ams || true
+              find /home/tester -iname "*.db"
+            done
           '
