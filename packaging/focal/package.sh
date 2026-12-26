@@ -1,10 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 bin="$CARGO_TARGET_DIR/release/ps-ams"
-ldd "$bin" > /tmp/deps
+ldd -r "$bin" > /tmp/deps
 grep -E 'webkit|soup|javascriptcore' /tmp/deps
 grep -q 'libwebkit2gtk-4.0.so' /tmp/deps
-if grep -Eq 'not found|webkit2gtk-4.1|libsoup-3' /tmp/deps; then exit 1; fi
+if grep -Eq 'undefined symbol|not found|webkit2gtk-4.1|libsoup-3' /tmp/deps; then exit 1; fi
 version=$(python3 -c "import json;print(json.load(open('package.json'))['version'])")
 root=$(mktemp -d)
 install -Dm755 "$bin" "$root/usr/bin/ps-ams"

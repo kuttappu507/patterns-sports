@@ -27,6 +27,7 @@ jobs:
           bun install --frozen-lockfile
           npm run build:tauri
           wait "$image"
+          trap 'sudo chown -R "$(id -u):$(id -g)" .focal-cache' EXIT
           docker run --rm -v "$PWD:/work" -w /work \
             -v "$(rustc --print sysroot):/rust:ro" \
             -e CARGO_HOME=/work/.focal-cache/cargo -e CARGO_TARGET_DIR=/work/.focal-cache/target \
