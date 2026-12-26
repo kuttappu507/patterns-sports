@@ -5,7 +5,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
   focal:
     runs-on: ubuntu-latest
@@ -14,17 +13,32 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache/restore@v4
         with:
-          github-token: ${{ github.token }}
-          run-id: 51918543207
-          name: PS-AMS-Ubuntu-20.04-amd64-failure
-          path: dist
-      - run: |
-          docker build -t test packaging/focal
-          docker run --rm -v "$PWD:/work" -w /work test bash -ec '
-            dpkg -i dist/*.deb
-            useradd -m tester
-            runuser -u tester -- dbus-run-session -- xvfb-run -a timeout -k 4 80 env G_SLICE=always-malloc valgrind --num-callers=18 --error-limit=yes --log-file=/tmp/memlog ps-ams || true
-            head -220 /tmp/memlog
-          '
+          path: .focal-cache
+          key: focal-v1-${{ github.run_id }}
+          restore-keys: focal-v1-
+      - name: Build frontend and native Focal package
+        run: |
+          set -eo pipefail
+          mkdir -p .focal-cache
+          docker build -t psams-focal packaging/focal &
+          image=$!
+          bun install --frozen-lockfile
+          npm run build:tauri
+          wait "$image"
+          trap 'sudo chown -R "$(id -u):$(id -g)" .focal-cache' EXIT
+          docker run --rm --shm-size=1g -v "$PWD:/work" -w /work \
+            -v "$(rustc --print sysroot):/rust:ro" \
+            -e CARGO_HOME=/work/.focal-cache/cargo -e CARGO_TARGET_DIR=/work/.focal-cache/target \
+            psams-focal bash packaging/focal/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PS-AMS-Ubuntu-20.04-amd64
+          path: dist/*.deb
+          if-no-files-found: error
+      - uses: actions/cache/save@v4
+        with:
+          path: .focal-cache
+          key: focal-v1-${{ github.run_id }}

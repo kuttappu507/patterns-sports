@@ -22,6 +22,11 @@ for dir in */; do
 done > paths
 sed -i 's/webkit2gtk-4.1/webkit2gtk-4.0/g;s/javascriptcoregtk-4.1/javascriptcoregtk-4.0/g;s/libsoup-3.0/libsoup-2.4/g;s/^version = "3.0"$/version = "2.70"/' */Cargo.toml
 sed -i 's/soup_message_headers_ref(/psams_headers_copy(/g;s/soup_message_headers_unref(/soup_message_headers_free(/g;s/soup_cookie_get_expires(/psams_cookie_expires(/g;s/soup_cookie_set_expires(/psams_set_expires(/g' soup3-sys-*/src/lib.rs soup3-0.*/src/auto/{message_headers,cookie}.rs
+# libsoup 2 headers are boxed values. Shared would retain the borrowed
+# pointer and discard the copy, freeing WebKit's headers twice.
+sed -i 's/Shared<ffi::SoupMessageHeaders>/Boxed<ffi::SoupMessageHeaders>/;s/ unref =>/ free =>/;s/ ref =>/ copy =>/;s/psams_headers_copy(ptr)/psams_headers_copy(ptr as *mut _)/' soup3-0.*/src/auto/message_headers.rs
+head -22 soup3-0.*/src/auto/message_headers.rs
+grep -q 'Boxed<ffi::SoupMessageHeaders>' soup3-0.*/src/auto/message_headers.rs
 sed -i 's/from_glib_none(ffi::psams_cookie_expires/from_glib_full(ffi::psams_cookie_expires/' soup3-0.*/src/auto/cookie.rs
 # Limit pkg-config probes to Focal. The linker must still resolve
 # every symbol and the installed executable is checked with ldd -r.

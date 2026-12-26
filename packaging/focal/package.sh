@@ -7,15 +7,7 @@ grep -q 'libwebkit2gtk-4.0.so' /tmp/deps
 if grep -Eq 'undefined symbol|not found|webkit2gtk-4.1|libsoup-3' /tmp/deps; then exit 1; fi
 version=$(python3 -c "import json;print(json.load(open('package.json'))['version'])")
 root=$(mktemp -d)
-install -Dm755 "$bin" "$root/usr/lib/ps-ams/ps-ams"
-mkdir -p "$root/usr/bin"
-cat > "$root/usr/bin/ps-ams" <<'LAUNCH'
-#!/bin/sh
-# Focal GLib slice allocation can stall WebKitGTK at page load.
-export G_SLICE=always-malloc
-exec /usr/lib/ps-ams/ps-ams "$@"
-LAUNCH
-chmod 755 "$root/usr/bin/ps-ams"
+install -Dm755 "$bin" "$root/usr/bin/ps-ams"
 install -Dm644 src-tauri/icons/128x128.png "$root/usr/share/icons/hicolor/128x128/apps/ps-ams.png"
 mkdir -p "$root/DEBIAN" "$root/usr/share/applications" dist
 cat > "$root/usr/share/applications/ps-ams.desktop" <<EOF
@@ -30,7 +22,7 @@ Terminal=false
 EOF
 mkdir -p debian
 printf 'Source: ps-ams\nSection: utils\nPriority: optional\nMaintainer: Pattern Sports Academy <noreply@users.noreply.github.com>\n\nPackage: ps-ams\nArchitecture: amd64\nDescription: Pattern Sports Academy Management System\n' > debian/control
-deps=$(dpkg-shlibdeps -O "$root/usr/lib/ps-ams/ps-ams" | sed -n 's/^shlibs:Depends=//p')
+deps=$(dpkg-shlibdeps -O "$root/usr/bin/ps-ams" | sed -n 's/^shlibs:Depends=//p')
 test -n "$deps"
 cat > "$root/DEBIAN/control" <<EOF
 Package: ps-ams
