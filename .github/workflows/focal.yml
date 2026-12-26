@@ -34,8 +34,9 @@ jobs:
             -e CARGO_HOME=/work/.focal-cache/cargo -e CARGO_TARGET_DIR=/work/.focal-cache/target \
             psams-focal bash packaging/focal/build.sh
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: PS-AMS-Ubuntu-20.04-amd64
+          name: PS-AMS-Ubuntu-20.04-amd64-${{ job.status }}
           path: dist/*.deb
           if-no-files-found: error
       - uses: actions/cache/save@v4
