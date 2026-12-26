@@ -29,6 +29,6 @@ cd ..
 printf '\n[patch.crates-io]\n' >> Cargo.toml
 cat focal-deps/paths >> Cargo.toml
 gcc -Werror=implicit-function-declaration -fPIC -c ../packaging/focal/http.c $(pkg-config --cflags libsoup-2.4) -o /tmp/http.o
-cargo rustc --release --bin ps-ams -- -C link-arg=/tmp/http.o
+cargo rustc --features tauri/custom-protocol --release --bin ps-ams -- -C link-arg=/tmp/http.o
 cd ..
 bash packaging/focal/package.sh

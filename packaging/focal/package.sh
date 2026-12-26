@@ -37,18 +37,20 @@ EOF
 chmod 755 "$root"
 dpkg-deb -Zxz --build "$root" "dist/ps-ams_${version}-1~focal1_amd64.deb"
 dpkg -i dist/*.deb
+gcc -shared -fPIC packaging/focal/console.c -o /tmp/console.so $(pkg-config --cflags --libs webkit2gtk-4.0) -ldl
 useradd -m tester
 runuser -u tester -- dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -ec '
-  ps-ams &
+  LD_PRELOAD=/tmp/console.so ps-ams &
   pid=$!
   trap "kill $pid || true" EXIT
   timeout 60 xdotool search --sync --onlyvisible --name "Pattern Sports Academy"
   sleep 6
   kill -0 "$pid"
   xdotool search --onlyvisible --name "Pattern Sports Academy" getwindowname
-  find "$HOME" -type f | head -40
+  find "$HOME" -iname "*.db"
   import -window root /tmp/desktop.png
   convert /tmp/desktop.png -format "%k colors" info:
   find "$HOME" -iname "*.log" -exec tail -10 {} \;
+  ! grep -q failsafe "$HOME/.local/share/PS-AMS/boot.log" || exit 1
   find "$HOME" -iname "ps-ams.db" -size +0 -print | grep .
 '
