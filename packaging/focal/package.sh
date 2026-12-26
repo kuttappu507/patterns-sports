@@ -40,10 +40,10 @@ dpkg -i dist/*.deb
 gcc -shared -fPIC packaging/focal/console.c -o /tmp/console.so $(pkg-config --cflags --libs webkit2gtk-4.0) -ldl
 useradd -m tester
 runuser -u tester -- dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -ec '
-  LD_PRELOAD=/tmp/console.so ps-ams &
+  WEBKIT_DISABLE_COMPOSITING_MODE=1 LD_PRELOAD=/tmp/console.so ps-ams &
   pid=$!
   trap "kill $pid || true" EXIT
-  sleep 12
+  sleep 29
   sleep 6
   kill -0 "$pid"
   xdotool search --onlyvisible --name ".*" getwindowname %@ || true
