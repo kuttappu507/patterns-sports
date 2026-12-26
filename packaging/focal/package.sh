@@ -47,5 +47,8 @@ runuser -u tester -- dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24'
   kill -0 "$pid"
   xdotool search --onlyvisible --name "Pattern Sports Academy" getwindowname
   find "$HOME" -type f | head -40
+  import -window root /tmp/desktop.png
+  convert /tmp/desktop.png -format "%k colors" info:
+  find "$HOME" -iname "*.log" -exec tail -10 {} \;
   find "$HOME" -iname "ps-ams.db" -size +0 -print | grep .
 '

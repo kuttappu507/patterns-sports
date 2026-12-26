@@ -27,3 +27,10 @@ void psams_set_expires(SoupCookie *cookie, GDateTime *date) {
 GQuark g_uri_error_quark(void) {
     return g_quark_from_static_string("g-uri-quark");
 }
+
+// WebKitGTK 2.38 has no custom-scheme body API. Return the documented
+// "no body" value for static requests. Tauri uses postMessage on Linux.
+GInputStream *webkit_uri_scheme_request_get_http_body(gpointer request) {
+    (void)request;
+    return NULL;
+}
