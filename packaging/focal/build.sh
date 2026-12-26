@@ -5,8 +5,13 @@ pkg-config --modversion webkit2gtk-4.0 libsoup-2.4
 export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_OPT_LEVEL=1
 cargo fetch -q --target x86_64-unknown-linux-gnu
 mkdir -p focal-deps
-cp -r "$CARGO_HOME"/registry/src/index.*/{glib-sys-*,gobject-sys-*,gio-sys-*,pango-sys-*,gdk-sys-*,gtk-sys-*,soup3-sys-*,soup3-0.*,javascriptcore-rs-sys-*,webkit2gtk-sys-*} focal-deps/
+cp -r "$CARGO_HOME"/registry/src/index.*/{wry-0.*,glib-sys-*,gobject-sys-*,gio-sys-*,pango-sys-*,gdk-sys-*,gtk-sys-*,soup3-sys-*,soup3-0.*,javascriptcore-rs-sys-*,webkit2gtk-sys-*} focal-deps/
 cd focal-deps
+# The app serves static assets. WebKit 2.38 exposes no request body
+# on custom schemes. Linux Tauri IPC must use the WebKit message handler.
+grep -rn -C4 'http_body(' wry-*/src/webkitgtk
+sed -Ei 's/[[:alnum:]_]+\.http_body\(\)/None::<gio::InputStream>/g' wry-*/src/webkitgtk/*.rs
+grep -rn -C2 -E 'postMessage|customProtocolIpcBlocked' "$CARGO_HOME"/registry/src/index.*/tauri-2.*/scripts/ipc* | cut -c1-200 | head -60 || true
 for dir in */; do
   name=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$dir/Cargo.toml" | head -1)
   echo "$name = { path = \"focal-deps/$dir\" }"

@@ -22,3 +22,8 @@ void psams_set_expires(SoupCookie *cookie, GDateTime *date) {
     soup_cookie_set_expires(cookie, value);
     if (value) soup_date_free(value);
 }
+
+// GLib introduced this error domain in 2.66. Wry only needs the quark.
+GQuark g_uri_error_quark(void) {
+    return g_quark_from_static_string("g-uri-quark");
+}

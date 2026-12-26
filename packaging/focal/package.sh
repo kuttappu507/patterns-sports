@@ -46,5 +46,6 @@ runuser -u tester -- dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24'
   sleep 6
   kill -0 "$pid"
   xdotool search --onlyvisible --name "Pattern Sports Academy" getwindowname
-  find "$HOME" -iname "*.db" -size +0 -print | grep .
+  find "$HOME" -type f | head -40
+  find "$HOME" -iname "ps-ams.db" -size +0 -print | grep .
 '
