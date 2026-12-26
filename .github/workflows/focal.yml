@@ -8,6 +8,7 @@ permissions:
 jobs:
   focal:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,7 +29,7 @@ jobs:
           npm run build:tauri
           wait "$image"
           trap 'sudo chown -R "$(id -u):$(id -g)" .focal-cache' EXIT
-          docker run --rm -v "$PWD:/work" -w /work \
+          docker run --rm --shm-size=1g -v "$PWD:/work" -w /work \
             -v "$(rustc --print sysroot):/rust:ro" \
             -e CARGO_HOME=/work/.focal-cache/cargo -e CARGO_TARGET_DIR=/work/.focal-cache/target \
             psams-focal bash packaging/focal/build.sh

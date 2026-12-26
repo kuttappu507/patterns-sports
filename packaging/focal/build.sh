@@ -4,11 +4,13 @@ cd src-tauri
 pkg-config --modversion webkit2gtk-4.0 libsoup-2.4
 export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_OPT_LEVEL=1
 cargo fetch -q --target x86_64-unknown-linux-gnu
-head -90 "$CARGO_HOME"/registry/src/index.*/tauri-2.*/scripts/ipc-protocol.js
-sed -n '134,255p' "$CARGO_HOME"/registry/src/index.*/wry-*/src/webkitgtk/web_context.rs
 mkdir -p focal-deps
-cp -r "$CARGO_HOME"/registry/src/index.*/{glib-sys-*,gobject-sys-*,gio-sys-*,pango-sys-*,gdk-sys-*,gtk-sys-*,soup3-sys-*,soup3-0.*,javascriptcore-rs-sys-*,webkit2gtk-sys-*} focal-deps/
+cp -r "$CARGO_HOME"/registry/src/index.*/{tauri-2.*,glib-sys-*,gobject-sys-*,gio-sys-*,pango-sys-*,gdk-sys-*,gtk-sys-*,soup3-sys-*,soup3-0.*,javascriptcore-rs-sys-*,webkit2gtk-sys-*} focal-deps/
 cd focal-deps
+# The Focal API does not expose POST bodies to custom scheme handlers.
+# Use Tauri's own message bridge for invokes.
+sed -i "s/const canUseCustomProtocol = osName !== 'android'/const canUseCustomProtocol = false/" tauri-2.*/scripts/ipc-protocol.js
+grep -q 'const canUseCustomProtocol = false' tauri-2.*/scripts/ipc-protocol.js
 # The app serves static assets. WebKit 2.38 exposes no request body
 # on custom schemes. Linux Tauri IPC must use the WebKit message handler.
 
@@ -26,7 +28,7 @@ sed -i -E '/metadata.system-deps/,/^$/ s/^version = "2\.4[0-9][^"]*"/version = "
 sed -i -E '/metadata.system-deps/,/^$/ s/^version = "1\.(4[6-9]|5[0-9])[^"]*"/version = "1.44"/' pango-sys-*/Cargo.toml
 grep -rnE 'evaluate_javascript|call_async_javascript|v2_40|WebKitNetworkSession' "$CARGO_HOME"/registry/src/index.*/wry-*/src/webkitgtk || true
 # Keep the dependency cache valid when only packaging files change.
-find . -type f -exec touch -d '2025-01-01' {} +
+find . -type f ! -path './tauri-2.*/*' -exec touch -d '2025-01-01' {} +
 cd ..
 printf '\n[patch.crates-io]\n' >> Cargo.toml
 cat focal-deps/paths >> Cargo.toml

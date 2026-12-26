@@ -1,12 +1,13 @@
 #define _GNU_SOURCE
+#include <stdio.h>
 #include <dlfcn.h>
 #include <webkit2/webkit2.h>
 static void result(GObject *object,GAsyncResult *async,gpointer data) {
     GError *error=NULL;
     WebKitJavascriptResult *r=webkit_web_view_run_javascript_finish(WEBKIT_WEB_VIEW(object),async,&error);
-    if (!r) { g_print("JS error: %s\\n", error->message); return; }
+    if (!r) { g_print("JS error: %s\n", error->message); return; }
     char *s=jsc_value_to_string(webkit_javascript_result_get_js_value(r));
-    g_print("DOM: %s\\n",s);
+    g_print("DOM: %s\n",s);
     g_free(s);
     webkit_javascript_result_unref(r);
 }
@@ -15,9 +16,10 @@ static gboolean inspect(gpointer p) {
     return G_SOURCE_REMOVE;
 }
 static void state(WebKitWebView *v,WebKitLoadEvent e,gpointer p){
-    g_print("load state %d %s\\n",e,webkit_web_view_get_uri(v));
+    g_print("load state %d %s\n",e,webkit_web_view_get_uri(v));
 }
 void webkit_web_view_load_uri(WebKitWebView *view, const char *uri) {
+    setbuf(stdout,NULL);
     void (*load)(WebKitWebView *, const char *) = dlsym(RTLD_NEXT, "webkit_web_view_load_uri");
     webkit_settings_set_enable_write_console_messages_to_stdout(webkit_web_view_get_settings(view), TRUE);
     g_print("Loading %s\n", uri);
