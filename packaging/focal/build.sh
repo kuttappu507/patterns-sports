@@ -1,18 +1,20 @@
 #!/bin/bash
 set -euo pipefail
+# Build only inside the disposable CI checkout. Restore the manifest on exit.
+root=$PWD
 cd src-tauri
+cp Cargo.toml /tmp/psams-Cargo.toml
+trap 'cp /tmp/psams-Cargo.toml "$root/src-tauri/Cargo.toml"' EXIT
 pkg-config --modversion webkit2gtk-4.0 libsoup-2.4
 export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_OPT_LEVEL=1
 cargo fetch -q --target x86_64-unknown-linux-gnu
-mkdir -p focal-deps
+mkdir focal-deps
 cp -r "$CARGO_HOME"/registry/src/index.*/{tauri-2.*,glib-sys-*,gobject-sys-*,gio-sys-*,pango-sys-*,gdk-sys-*,gtk-sys-*,soup3-sys-*,soup3-0.*,javascriptcore-rs-sys-*,webkit2gtk-sys-*} focal-deps/
 cd focal-deps
 # The Focal API does not expose POST bodies to custom scheme handlers.
 # Use Tauri's own message bridge for invokes.
 sed -i "s/const canUseCustomProtocol = osName !== 'android'/const canUseCustomProtocol = false/" tauri-2.*/scripts/ipc-protocol.js
 grep -q 'const canUseCustomProtocol = false' tauri-2.*/scripts/ipc-protocol.js
-# The app serves static assets. WebKit 2.38 exposes no request body
-# on custom schemes. Linux Tauri IPC must use the WebKit message handler.
 
 for dir in */; do
   name=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$dir/Cargo.toml" | head -1)
@@ -26,9 +28,6 @@ sed -i 's/from_glib_none(ffi::psams_cookie_expires/from_glib_full(ffi::psams_coo
 sed -i -E '/metadata.system-deps/,/^$/ s/^version = "2\.(6[6-9]|[7-9][0-9])[^"]*"/version = "2.64"/' {glib,gobject,gio}-sys-*/Cargo.toml
 sed -i -E '/metadata.system-deps/,/^$/ s/^version = "2\.4[0-9][^"]*"/version = "2.38"/' webkit2gtk-sys-*/Cargo.toml
 sed -i -E '/metadata.system-deps/,/^$/ s/^version = "1\.(4[6-9]|5[0-9])[^"]*"/version = "1.44"/' pango-sys-*/Cargo.toml
-grep -rnE 'evaluate_javascript|call_async_javascript|v2_40|WebKitNetworkSession' "$CARGO_HOME"/registry/src/index.*/wry-*/src/webkitgtk || true
-# Keep the dependency cache valid when only packaging files change.
-find . -type f ! -path './tauri-2.*/*' -exec touch -d '2025-01-01' {} +
 cd ..
 printf '\n[patch.crates-io]\n' >> Cargo.toml
 cat focal-deps/paths >> Cargo.toml
