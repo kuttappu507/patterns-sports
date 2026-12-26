@@ -12,11 +12,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify Ubuntu 20.04 WebKitGTK runtime
+      - name: Inspect Linux bindings for the Focal port
+        working-directory: src-tauri
         run: |
-          docker run --rm ubuntu:20.04 bash -ec '
-            export DEBIAN_FRONTEND=noninteractive
-            apt-get update -qq
-            apt-get install -y --no-install-recommends gir1.2-webkit2-4.0 python3-gi xvfb xauth
-            xvfb-run -a python3 -c "import gi; gi.require_version(\"WebKit2\", \"4.0\"); from gi.repository import WebKit2; print(WebKit2.get_major_version(),WebKit2.get_minor_version()); WebKit2.WebView()"
-          '
+          cargo fetch --target x86_64-unknown-linux-gnu -q
+          cd ~/.cargo/registry/src/index.*
+          grep -rnE 'soup::|soup3::|MessageHeaders|\.http_headers\(|\.http_method\(|\.set_http_headers\(|\.cookies\(' wry-*/src/webkitgtk* tauri-runtime-wry-*/src || true
+          for dir in soup3-sys-* javascriptcore-rs-sys-* webkit2gtk-sys-*; do
+            echo "$dir"
+            sed -n '/metadata.system-deps/,+4p' "$dir/Cargo.toml" | head -20
+          done
+          grep -nE 'soup_message_headers_|soup_cookie_' soup3-0.*/src/auto/{message_headers,cookie}.rs || true
+          grep -nE 'webkit2gtk|soup' wry-*/Cargo.toml
